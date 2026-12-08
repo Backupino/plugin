@@ -30,12 +30,6 @@ Designed specifically for real shared hosting environments with strict execution
 * **Latin Digit Normalization**: All numbers in timestamps, sizes, and interfaces use standard Latin digits (`0-9`) across all languages.
 * **WP-CLI Support**: Full command-line interface for sysadmins (`wp backupino create`, `wp backupino jobs`, `wp backupino status`).
 
-= Free vs Pro =
-
-The **free plugin** provides complete backup, migration, and clone capabilities with no arbitrary file size or database restrictions. Restoring or migrating an existing backup is 100% free forever.
-
-The optional **Pro add-on** (distributed separately) adds advanced enterprise features such as cloud storage destinations (S3, Google Drive, ArvanCloud, etc.), in-place rollback restore, multisite network support, and incremental backups.
-
 == External Services ==
 
 This plugin can optionally connect to external third-party services to deliver backup notification alerts to the site administrator:
