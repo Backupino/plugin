@@ -275,6 +275,13 @@ final class Fs {
 		exit;
 	}
 
+	/**
+	 * Stream a local file as a download response.
+	 *
+	 * @param string $path          Absolute file path.
+	 * @param string $download_name Optional download filename.
+	 * @return void
+	 */
 	public static function stream_download( string $path, string $download_name = '' ): void {
 		if ( ! is_readable( $path ) ) {
 			wp_die(

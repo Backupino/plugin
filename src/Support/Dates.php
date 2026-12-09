@@ -130,8 +130,9 @@ final class Dates {
 		$days %= 1461;
 
 		if ( $days > 365 ) {
-			$jy   += intdiv( $days - 1, 365 );
-			$days  = ( $days - 1 ) % 365;
+			$jy += intdiv( $days - 1, 365 );
+			--$days;
+			$days %= 365;
 		}
 
 		if ( $days < 186 ) {
@@ -179,8 +180,9 @@ final class Dates {
 		$days %= 1461;
 
 		if ( $days > 365 ) {
-			$gy   += intdiv( $days - 1, 365 );
-			$days  = ( $days - 1 ) % 365;
+			$gy += intdiv( $days - 1, 365 );
+			--$days;
+			$days %= 365;
 		}
 
 		$gd    = $days + 1;
