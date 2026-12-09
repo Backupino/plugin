@@ -146,7 +146,13 @@ final class JobRunner {
 		}
 
 		if ( $budget <= 0 ) {
-			$budget = (int) $this->settings->get( 'runtime.time_budget', 20 );
+			$budget   = (int) $this->settings->get( 'runtime.time_budget', 20 );
+			$max_exec = (int) ini_get( 'max_execution_time' );
+			if ( $max_exec > 0 && $max_exec <= 45 ) {
+				$budget = min( $budget, max( 10, $max_exec - 8 ) );
+			} elseif ( 20 === $budget && ( 0 === $max_exec || $max_exec >= 90 ) ) {
+				$budget = 30;
+			}
 		}
 
 		$deadline = new Deadline( $budget );

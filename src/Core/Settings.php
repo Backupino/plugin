@@ -60,7 +60,7 @@ final class Settings {
 				'ignore_larger_than' => 0,
 			),
 			'runtime'   => array(
-				'files_per_tick' => 1000,
+				'files_per_tick' => 3000,
 				'rows_per_tick'  => 1000,
 				'time_budget'    => 20,
 				'retry_limit'    => 3,
@@ -86,8 +86,8 @@ final class Settings {
 				'bale_enabled'        => false,
 				'bale_token'          => '',
 				'bale_chat_id'        => '',
-				'msg_backup_template' => '',
-				'msg_restore_template'=> '',
+				'msg_backup_template'  => '',
+				'msg_restore_template' => '',
 			),
 			'installer' => array(
 				'password' => '',

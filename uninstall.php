@@ -91,11 +91,11 @@ if ( ! function_exists( 'backupino_uninstall_site' ) ) {
 	function backupino_uninstall_site(): void {
 		global $wpdb;
 
-		// Drop custom database tables
+		// Drop custom database tables.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->query( 'DROP TABLE IF EXISTS `' . $wpdb->prefix . 'backupino_jobs`' );
 
-		// Delete all stored options
+		// Delete all stored options.
 		delete_option( 'backupino_settings' );
 		delete_option( 'backupino_schema_version' );
 		delete_option( 'backupino_schedule_state' );
@@ -104,7 +104,7 @@ if ( ! function_exists( 'backupino_uninstall_site' ) ) {
 		delete_option( 'backupino_notify_queue' );
 		delete_option( 'backupino_migration_notice' );
 
-		// Clear scheduled cron events (current and legacy hooks)
+		// Clear scheduled cron events (current and legacy hooks).
 		$backupino_cron_hooks = array(
 			'backupino_run_jobs',
 			'backupino_scheduled_backup',
@@ -117,7 +117,7 @@ if ( ! function_exists( 'backupino_uninstall_site' ) ) {
 			wp_clear_scheduled_hook( $backupino_hook );
 		}
 
-		// Remove storage directories in uploads and legacy wp-content/backupino
+		// Remove storage directories in uploads and legacy wp-content/backupino.
 		$backupino_uploads = wp_upload_dir( null, false );
 		if ( ! empty( $backupino_uploads['basedir'] ) ) {
 			$backupino_primary_dir = rtrim( (string) $backupino_uploads['basedir'], '/' ) . '/backupino';

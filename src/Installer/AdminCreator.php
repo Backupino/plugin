@@ -275,13 +275,13 @@ final class AdminCreator {
 		try {
 			$connection->execute( "DELETE FROM `{$meta_table}` WHERE user_id = ?", array( $user_id ) );
 		} catch ( \Throwable $e ) {
-			// Best-effort cleanup.
+			unset( $e ); // Best-effort cleanup.
 		}
 
 		try {
 			$connection->execute( "DELETE FROM `{$users_table}` WHERE ID = ?", array( $user_id ) );
 		} catch ( \Throwable $e ) {
-			// Best-effort cleanup.
+			unset( $e ); // Best-effort cleanup.
 		}
 	}
 }

@@ -103,7 +103,7 @@ final class ConfigWriter {
 			}
 		}
 
-		// Regenerate all 8 fresh random salts
+		// Regenerate all 8 fresh random salts.
 		$salts = self::salts();
 		foreach ( $salts as $key => $val ) {
 			$pattern = '/(define\s*\(\s*[\'"]' . preg_quote( $key, '/' ) . '[\'"]\s*,\s*)[\'"].*?[\'"](\s*\)\s*;)/i';

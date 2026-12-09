@@ -4,7 +4,7 @@ Tags: backup, restore, migration, clone, jalali
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -100,6 +100,9 @@ No. Notifications are completely optional and disabled by default. If you do not
 
 == Upgrade Notice ==
 
+= 1.1.1 =
+Performance boost for large sites (smart CM_STORE for pre-compressed media, 64 MiB byte-budgeted ticks, adaptive execution time budget), clearer MySQL orphaned tablespace hints, and WordPress coding standards cleanup.
+
 = 1.1.0 =
 Feature and enhancement release. Adds optional WordPress administrator account creation during standalone restore, restores animated plugin icon, hands off translations to GlotPress, and updates translation catalog.
 
@@ -122,6 +125,13 @@ Security and stability maintenance release. Adds wp-content execution protection
 Initial production release of Backupino. Includes resumable backups, standalone installer, permanent login-gated download link, Telegram/Bale notifications, monthly scheduling with Jalali support, and 100% offline-first architecture.
 
 == Changelog ==
+
+= 1.1.1 =
+* Performance: Stored pre-compressed media and archive extensions (`jpg`, `png`, `webp`, `mp4`, `zip`, `woff2`, `pdf`, etc.) using `ZipArchive::CM_STORE` to avoid redundant CPU compression and dramatically accelerate large-site backups.
+* Performance: Increased default `files_per_tick` to `3000` with a `64 MiB` per-tick byte cap and larger `500`-entry manifest reads to minimize `ZipArchive::close()` rewrites on large archives.
+* Performance: Added adaptive time budgeting in `JobRunner` (up to `30s` on high-limit servers while strictly clamping to `max_execution_time - 8s` on constrained shared hosts).
+* Installer: Added clear diagnostic guidance when MySQL/InnoDB reports an orphaned `.ibd` tablespace conflict during database import.
+* Quality: Resolved PHPCS WordPress Coding Standards formatting issues and updated `phpcs.xml.dist`.
 
 = 1.1.0 =
 * Feature: Added optional new WordPress Administrator account creation during restoration in the standalone installer with secure password hashing and capability assignment.

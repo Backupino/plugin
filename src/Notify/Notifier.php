@@ -100,7 +100,7 @@ final class Notifier {
 	public function channels(): array {
 		$channels = array();
 
-		// Telegram
+		// Telegram.
 		$tg_enabled = (bool) $this->settings->get( 'notify.telegram_enabled', false );
 		$tg_token   = trim( (string) $this->settings->get( 'notify.telegram_token', '' ) );
 		$tg_chat_id = trim( (string) $this->settings->get( 'notify.telegram_chat_id', '' ) );
@@ -119,7 +119,7 @@ final class Notifier {
 			}
 		}
 
-		// Bale
+		// Bale.
 		$bale_enabled = (bool) $this->settings->get( 'notify.bale_enabled', false );
 		$bale_token   = trim( (string) $this->settings->get( 'notify.bale_token', '' ) );
 		$bale_chat_id = trim( (string) $this->settings->get( 'notify.bale_chat_id', '' ) );

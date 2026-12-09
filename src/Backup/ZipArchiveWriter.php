@@ -41,6 +41,12 @@ final class ZipArchiveWriter implements ArchiveWriter {
 	 * @var string
 	 */
 	private $error = '';
+
+	/**
+	 * Archive file path.
+	 *
+	 * @var string
+	 */
 	private $path = '';
 
 	/**
@@ -113,15 +119,63 @@ final class ZipArchiveWriter implements ArchiveWriter {
 			return false;
 		}
 
-		if ( $this->compress ) {
+		if ( method_exists( $this->zip, 'setCompressionIndex' ) ) {
 			$index = $this->zip->numFiles - 1;
 
 			if ( $index >= 0 ) {
-				$this->zip->setCompressionIndex( $index, \ZipArchive::CM_DEFLATE );
+				$method = ( ! $this->compress || self::is_incompressible( $absolute ) )
+					? \ZipArchive::CM_STORE
+					: \ZipArchive::CM_DEFLATE;
+				$this->zip->setCompressionIndex( $index, $method );
 			}
 		}
 
 		return true;
+	}
+
+	/**
+	 * Whether a file extension is already compressed and should be stored as-is.
+	 *
+	 * @param string $path File path.
+	 * @return bool
+	 */
+	private static function is_incompressible( string $path ): bool {
+		$ext = strtolower( pathinfo( $path, PATHINFO_EXTENSION ) );
+
+		return in_array(
+			$ext,
+			array(
+				'jpg',
+				'jpeg',
+				'png',
+				'gif',
+				'webp',
+				'avif',
+				'heic',
+				'mp4',
+				'm4v',
+				'mov',
+				'webm',
+				'mkv',
+				'avi',
+				'mp3',
+				'aac',
+				'ogg',
+				'flac',
+				'zip',
+				'gz',
+				'tgz',
+				'bz2',
+				'xz',
+				'7z',
+				'rar',
+				'woff',
+				'woff2',
+				'pdf',
+				'wmv',
+			),
+			true
+		);
 	}
 
 	/**
@@ -172,7 +226,7 @@ final class ZipArchiveWriter implements ArchiveWriter {
 			try {
 				$status = (string) $this->zip->getStatusString();
 			} catch ( \Throwable $t ) {
-				// Ignored.
+				unset( $t ); // Ignored.
 			}
 		}
 		$this->zip = null;

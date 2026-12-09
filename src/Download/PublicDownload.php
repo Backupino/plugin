@@ -112,7 +112,7 @@ final class PublicDownload {
 		$archive_path = (string) $archive_path;
 		$installer_path = preg_replace( '/\.zip$/i', '-installer.php', $archive_path );
 
-		// Direct streaming requests
+		// Direct streaming requests.
 		if ( 'installer' === $file_type ) {
 			$builder = new \Backupino\Backup\InstallerBuilder();
 			$code    = $builder->build_for_package( $archive_path, $plugin->settings() );
@@ -151,14 +151,14 @@ final class PublicDownload {
 			Fs::stream_download( $archive_path );
 		}
 
-		// CLI agents like curl or wget get the archive directly
+		// CLI agents like curl or wget get the archive directly.
 		$user_agent = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER['HTTP_USER_AGENT'] ) ) : '';
 		if ( false !== stripos( $user_agent, 'curl' ) || false !== stripos( $user_agent, 'wget' ) ) {
 			Fs::stream_download( $archive_path );
 		}
 
-		// Browser visit without specific file type: render clean download landing page offering BOTH files
-		self::render_download_page( $link, $archive_path, $installer_path, $target, $key );
+		// Browser visit without specific file type: render clean download landing page offering BOTH files.
+		self::render_download_page( $link, $archive_path, $installer_path, $target );
 		exit;
 	}
 
@@ -169,10 +169,9 @@ final class PublicDownload {
 	 * @param string       $archive_path   Absolute path to the archive zip.
 	 * @param string       $installer_path Absolute path to the installer php.
 	 * @param string       $target         Target package name or 'latest'.
-	 * @param string       $key            Secret key.
 	 * @return void
 	 */
-	private static function render_download_page( DownloadLink $link, string $archive_path, string $installer_path, string $target, string $key ): void {
+	private static function render_download_page( DownloadLink $link, string $archive_path, string $installer_path, string $target ): void {
 		$archive_name   = basename( $archive_path );
 		$archive_size   = Bytes::format( Fs::size( $archive_path ) );
 		$archive_time   = (int) @filemtime( $archive_path );

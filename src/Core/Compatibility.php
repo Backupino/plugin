@@ -306,17 +306,15 @@ final class Compatibility {
 						'reason'   => 'origin_mismatch',
 					);
 				}
-			} else {
+			} elseif ( '' === $upload_path || 0 !== strpos( $upload_path, '/' ) ) {
 				// Relative URL: must start strictly with '/' and not contain scheme markers or traversal.
-				if ( '' === $upload_path || 0 !== strpos( $upload_path, '/' ) ) {
-					return array(
-						'status'   => 'manual',
-						'rule'     => '',
-						'web_path' => '',
-						'fs_path'  => $fs_path,
-						'reason'   => 'invalid_relative_path',
-					);
-				}
+				return array(
+					'status'   => 'manual',
+					'rule'     => '',
+					'web_path' => '',
+					'fs_path'  => $fs_path,
+					'reason'   => 'invalid_relative_path',
+				);
 			}
 
 			if ( '' === trim( $upload_path ) ) {
@@ -359,12 +357,14 @@ final class Compatibility {
 		}
 
 		// 3. Strict security validation: reject control characters, newlines, NUL bytes, directive injection, and traversal.
-		if ( false !== strpos( $candidate_path, "\n" ) ||
-		     false !== strpos( $candidate_path, "\r" ) ||
-		     false !== strpos( $candidate_path, "\0" ) ||
-		     false !== strpos( $candidate_path, ';' ) ||
-		     false !== strpos( $candidate_path, '{' ) ||
-		     false !== strpos( $candidate_path, '}' ) ) {
+		if (
+			false !== strpos( $candidate_path, "\n" ) ||
+			false !== strpos( $candidate_path, "\r" ) ||
+			false !== strpos( $candidate_path, "\0" ) ||
+			false !== strpos( $candidate_path, ';' ) ||
+			false !== strpos( $candidate_path, '{' ) ||
+			false !== strpos( $candidate_path, '}' )
+		) {
 			return array(
 				'status'   => 'manual',
 				'rule'     => '',

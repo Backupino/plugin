@@ -204,9 +204,10 @@ final class RestController {
 	public function create_job( \WP_REST_Request $request ): \WP_REST_Response {
 		$plugin = Plugin::instance();
 
-		$job = Job::create(
+		$raw_type = $request->get_param( 'type' );
+		$job      = Job::create(
 			array(
-				'type'     => sanitize_key( (string) ( $request->get_param( 'type' ) ?: 'manual' ) ),
+				'type'     => sanitize_key( is_string( $raw_type ) && '' !== $raw_type ? $raw_type : 'manual' ),
 				'files'    => (bool) $request->get_param( 'files' ),
 				'database' => (bool) $request->get_param( 'database' ),
 				'note'     => sanitize_text_field( (string) $request->get_param( 'note' ) ),

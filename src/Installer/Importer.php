@@ -132,7 +132,7 @@ final class Importer {
 						}
 					}
 
-					// Handle Windows/NTFS, orphaned tablespaces, or foreign key constraint collisions (errno 121) on CREATE TABLE
+					// Handle Windows/NTFS, orphaned tablespaces, or foreign key constraint collisions (errno 121) on CREATE TABLE.
 					if ( ( false !== stripos( $err, 'already exists' ) || false !== stripos( $err, 'tablespace' ) || false !== stripos( $err, 'errno: 121' ) || false !== stripos( $err, 'duplicate key' ) || false !== stripos( $err, 'errno: 168' ) )
 						&& preg_match( '/^\s*CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+[`"]?([^`"\s]+)[`"]?/i', $statement, $tbl_match ) ) {
 						$tbl_name  = $tbl_match[1];
@@ -161,7 +161,7 @@ final class Importer {
 						}
 					}
 
-					// Handle duplicate key on INSERT (resumed or cancelled import recovery)
+					// Handle duplicate key on INSERT (resumed or cancelled import recovery).
 					if ( false !== stripos( $err, 'duplicate entry' ) && preg_match( '/^\s*INSERT\s+INTO\s+/i', $statement ) ) {
 						$ignore_sql = (string) preg_replace( '/^\s*INSERT\s+INTO\s+/i', 'INSERT IGNORE INTO ', $statement );
 						if ( $this->connection->query( $ignore_sql ) ) {
@@ -206,8 +206,13 @@ final class Importer {
 	 */
 	private static function describe( string $statement, string $error ): string {
 		$preview = (string) preg_replace( '/\s+/', ' ', $statement );
+		$hint    = '';
 
-		return $error . ' :: ' . substr( $preview, 0, 200 );
+		if ( false !== stripos( $error, 'tablespace' ) && false !== stripos( $error, 'discard the tablespace' ) ) {
+			$hint = ' [Hint: An orphaned InnoDB .ibd file exists on disk in the MySQL data directory. Create a fresh empty database or delete the leftover database folder before importing.]';
+		}
+
+		return $error . $hint . ' :: ' . substr( $preview, 0, 200 );
 	}
 
 	/**

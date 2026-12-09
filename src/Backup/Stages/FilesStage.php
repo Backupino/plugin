@@ -77,18 +77,20 @@ final class FilesStage implements Stage {
 			return StageResult::completed( __( 'File archiving disabled.', 'backupino' ) );
 		}
 
-		$per_tick = (int) $context->settings()->get( 'runtime.files_per_tick', 1000 );
-		$archive  = $context->work_dir() . '/archive.zip';
-		$writer   = new ZipArchiveWriter( (bool) $context->settings()->get( 'advanced.compression', true ) );
+		$per_tick       = (int) $context->settings()->get( 'runtime.files_per_tick', 3000 );
+		$max_bytes_tick = 67108864; // 64 MiB per tick keeps archive close() fast on shared hosts.
+		$archive        = $context->work_dir() . '/archive.zip';
+		$writer         = new ZipArchiveWriter( (bool) $context->settings()->get( 'advanced.compression', true ) );
 
 		if ( ! $writer->open( $archive ) ) {
 			throw new JobException( $writer->error() );
 		}
 
-		$processed = 0;
+		$processed   = 0;
+		$bytes_added = 0;
 
-		while ( ! $state['done'] && $processed < $per_tick && ! $context->deadline()->expired() ) {
-			$chunk = $manifest->read_at( (int) $state['offset'], min( 250, $per_tick - $processed ) );
+		while ( ! $state['done'] && $processed < $per_tick && ( 0 === $processed || $bytes_added < $max_bytes_tick ) && ! $context->deadline()->expired() ) {
+			$chunk = $manifest->read_at( (int) $state['offset'], min( 500, $per_tick - $processed ) );
 
 			if ( array() === $chunk['entries'] ) {
 				$file_size = (int) @filesize( $manifest->path() );
@@ -116,6 +118,7 @@ final class FilesStage implements Stage {
 			foreach ( $chunk['entries'] as $entry ) {
 				if ( $writer->add_file( $entry->path(), $entry->relative() ) ) {
 					++$state['added'];
+					$bytes_added += max( 0, $entry->size() );
 				} else {
 					++$state['failed'];
 					$context->logger()->warning(

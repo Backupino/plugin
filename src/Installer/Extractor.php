@@ -206,6 +206,12 @@ final class Extractor {
 		);
 	}
 
+	/**
+	 * Verify that an archive entry path is safe to extract.
+	 *
+	 * @param string $name Relative archive entry name.
+	 * @return bool
+	 */
 	public static function is_safe( string $name ): bool {
 		$name = str_replace( '\\', '/', $name );
 

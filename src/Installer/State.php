@@ -525,7 +525,7 @@ final class State {
 		@fflush( $fp );
 		@fclose( $fp );
 
-		if ( false === $written || $written !== strlen( $payload ) ) {
+		if ( false === $written || strlen( $payload ) !== $written ) {
 			@unlink( $temp );
 
 			return false;
@@ -771,7 +771,7 @@ final class State {
 			clearstatcache( true, $dir );
 			if ( function_exists( 'posix_geteuid' ) && function_exists( 'fileowner' ) ) {
 				$owner = @fileowner( $dir );
-				if ( false === $owner || $owner !== posix_geteuid() ) {
+				if ( false === $owner || posix_geteuid() !== $owner ) {
 					throw new \RuntimeException( 'Private state directory ownership verification failed.' );
 				}
 			}
@@ -808,7 +808,7 @@ final class State {
 			clearstatcache( true, $file );
 			if ( function_exists( 'posix_geteuid' ) && function_exists( 'fileowner' ) ) {
 				$owner = @fileowner( $file );
-				if ( false === $owner || $owner !== posix_geteuid() ) {
+				if ( false === $owner || posix_geteuid() !== $owner ) {
 					throw new \RuntimeException( 'Installer state file ownership verification failed.' );
 				}
 			}

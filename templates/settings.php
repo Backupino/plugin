@@ -392,7 +392,7 @@ $backupino_snapshot = \Backupino\Core\Compatibility::snapshot( $paths );
 									<?php
 									$backupino_nginx_info = $backupino_snapshot['nginx_storage_info'] ?? \Backupino\Core\Compatibility::nginx_storage_info( $paths );
 									if ( 'exact' === $backupino_nginx_info['status'] && ! empty( $backupino_nginx_info['rule'] ) ) :
-									?>
+										?>
 										<p style="margin: 0 0 6px; font-size: 13px; font-weight: 600;">
 											<?php esc_html_e( 'Add this directive inside your Nginx server { } block:', 'backupino' ); ?>
 										</p>

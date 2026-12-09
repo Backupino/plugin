@@ -95,12 +95,12 @@ final class Replacer {
 			}
 			$extended[] = array( $s, $r );
 
-			// JSON-escaped slashes variant: https:\/\/site -> https:\/\/newsite
+			// JSON-escaped slashes variant: https:\/\/site -> https:\/\/newsite.
 			if ( false !== strpos( $s, '/' ) ) {
 				$extended[] = array( str_replace( '/', '\/', $s ), str_replace( '/', '\/', $r ) );
 			}
 
-			// URL-encoded variants for query parameters and dynamic tag attributes
+			// URL-encoded variants for query parameters and dynamic tag attributes.
 			$enc_s = rawurlencode( $s );
 			$enc_r = rawurlencode( $r );
 			if ( $enc_s !== $s ) {
@@ -109,10 +109,13 @@ final class Replacer {
 			}
 		}
 
-		// Sort pairs by search string length descending to replace longer paths before prefixes
-		usort( $extended, static function( array $a, array $b ): int {
-			return strlen( $b[0] ) <=> strlen( $a[0] );
-		} );
+		// Sort pairs by search string length descending to replace longer paths before prefixes.
+		usort(
+			$extended,
+			static function ( array $a, array $b ): int {
+				return strlen( $b[0] ) <=> strlen( $a[0] );
+			}
+		);
 
 		$search  = array();
 		$replace = array();

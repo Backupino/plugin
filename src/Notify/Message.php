@@ -127,16 +127,16 @@ final class Message {
 
 		if ( 0 === strpos( $locale, 'fa' ) ) {
 			$lines = array(
-				sprintf( "🔔 پیام آزمایشی Backupino از %s", $site ),
-				"✅ سامانه اطلاع‌رسانی متصل است. گزارش‌های پشتیبان‌گیری اینجا ارسال خواهد شد.",
-				"",
+				sprintf( '🔔 پیام آزمایشی Backupino از %s', $site ),
+				'✅ سامانه اطلاع‌رسانی متصل است. گزارش‌های پشتیبان‌گیری اینجا ارسال خواهد شد.',
+				'',
 				'🔗 <a href="' . $escaped_link . '">مشاهده سایت</a>',
 			);
 		} else {
 			$lines = array(
-				sprintf( "🔔 Backupino test message from %s", $site ),
-				"✅ Notifications are working. Backups will be announced here.",
-				"",
+				sprintf( '🔔 Backupino test message from %s', $site ),
+				'✅ Notifications are working. Backups will be announced here.',
+				'',
 				'🔗 <a href="' . $escaped_link . '">Visit site</a>',
 			);
 		}

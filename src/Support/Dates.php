@@ -167,11 +167,11 @@ final class Dates {
 		$days %= 146097;
 
 		if ( $days > 36524 ) {
-			$days--;
+			--$days;
 			$gy += 100 * intdiv( $days, 36524 );
 			$days %= 36524;
 			if ( $days >= 365 ) {
-				$days++;
+				++$days;
 			}
 		}
 
@@ -184,9 +184,9 @@ final class Dates {
 		}
 
 		$gd    = $days + 1;
-		$sal_a = array( 0, 31, ( ( $gy % 4 === 0 && $gy % 100 !== 0 ) || ( $gy % 400 === 0 ) ) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 );
+		$sal_a = array( 0, 31, ( ( 0 === $gy % 4 && 0 !== $gy % 100 ) || ( 0 === $gy % 400 ) ) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 );
 
-		for ( $gm = 0; $gm < 13 && $gd > $sal_a[ $gm ]; $gm++ ) {
+		for ( $gm = 0; $gm < 13 && $gd > $sal_a[ $gm ]; ++$gm ) {
 			$gd -= $sal_a[ $gm ];
 		}
 
@@ -209,7 +209,7 @@ final class Dates {
 				try {
 					return new DateTimeZone( $timezone_string );
 				} catch ( \Exception $e ) {
-					// Fall through to offset.
+					unset( $e ); // Fall through to offset.
 				}
 			}
 
@@ -221,7 +221,7 @@ final class Dates {
 			try {
 				return new DateTimeZone( $offset_str );
 			} catch ( \Exception $e ) {
-				// Fall through to UTC.
+				unset( $e ); // Fall through to UTC.
 			}
 		}
 
@@ -240,7 +240,7 @@ final class Dates {
 	 * @return string
 	 */
 	public static function format( int $timestamp, ?string $locale = null, ?DateTimeZone $timezone = null ): string {
-		$tz = $timezone ?: self::site_timezone();
+		$tz = null !== $timezone ? $timezone : self::site_timezone();
 		$dt = ( new DateTimeImmutable( '@' . $timestamp ) )->setTimezone( $tz );
 
 		$gy = (int) $dt->format( 'Y' );
@@ -268,7 +268,7 @@ final class Dates {
 	 * @return int Unix timestamp (UTC) of 00:00:00 on the 1st of next month.
 	 */
 	public static function next_month_start( int $from_timestamp, ?string $locale = null, ?DateTimeZone $timezone = null ): int {
-		$tz = $timezone ?: self::site_timezone();
+		$tz = null !== $timezone ? $timezone : self::site_timezone();
 		$dt = ( new DateTimeImmutable( '@' . $from_timestamp ) )->setTimezone( $tz );
 
 		$gy = (int) $dt->format( 'Y' );

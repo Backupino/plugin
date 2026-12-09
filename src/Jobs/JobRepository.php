@@ -62,7 +62,7 @@ final class JobRepository {
 					Schema::install();
 					$job->id = $this->db->insert( Schema::JOBS_TABLE, $row );
 				} catch ( \Throwable $e ) {
-					// Fall through to validation check.
+					unset( $e ); // Fall through to validation check.
 				}
 			}
 		}

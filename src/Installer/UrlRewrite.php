@@ -125,7 +125,7 @@ final class UrlRewrite {
 					$remaining
 				);
 			} catch ( \Throwable $e ) {
-				// Skip table on error and proceed with remaining tables
+				// Skip table on error and proceed with remaining tables.
 				++$state['index'];
 				$state['columns'] = array();
 				$state['primary'] = '';

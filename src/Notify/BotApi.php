@@ -126,11 +126,11 @@ final class BotApi {
 	 * @return string
 	 */
 	public static function format_for_bale( string $text ): string {
-		// Convert HTML links to Markdown links for Bale: <a href="URL">TEXT</a> -> [TEXT](URL)
+		// Convert HTML links to Markdown links for Bale: <a href="URL">TEXT</a> -> [TEXT](URL).
 		$formatted = preg_replace( '/<a(?:\s+[^>]*)?\bhref=[\'"]([^\'"]+)[\'"][^>]*>(.*?)<\/a>/is', '[$2]($1)', $text );
-		// Convert <b> and <strong> to *bold*
+		// Convert <b> and <strong> to *bold*.
 		$formatted = preg_replace( '/<(?:b|strong)>(.*?)<\/(?:b|strong)>/is', '*$1*', (string) $formatted );
-		// Strip any remaining HTML tags
+		// Strip any remaining HTML tags.
 		return wp_strip_all_tags( (string) $formatted );
 	}
 
@@ -141,12 +141,12 @@ final class BotApi {
 	 * @return string
 	 */
 	public static function format_for_telegram( string $text ): string {
-		// Convert Markdown [TEXT](URL) to HTML <a href="URL">TEXT</a>
+		// Convert Markdown [TEXT](URL) to HTML <a href="URL">TEXT</a>.
 		$formatted = preg_replace( '/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/i', '<a href="$2">$1</a>', $text );
-		// Ensure any raw & inside <a href="..."> is escaped as &amp;
+		// Ensure any raw & inside <a href="..."> is escaped as &amp;.
 		return (string) preg_replace_callback(
 			'/(<a\s+href=[\'"])([^\'"]+)([\'"])/i',
-			static function( array $m ): string {
+			static function ( array $m ): string {
 				$url = htmlspecialchars( htmlspecialchars_decode( $m[2] ), ENT_COMPAT, 'UTF-8' );
 				return $m[1] . $url . $m[3];
 			},
@@ -222,7 +222,7 @@ final class BotApi {
 		$body = isset( $result['body'] ) ? (string) $result['body'] : '';
 		$json = json_decode( $body, true );
 
-		// Fallback retry with stripped plain text and without parse_mode if entity parsing failed
+		// Fallback retry with stripped plain text and without parse_mode if entity parsing failed.
 		if ( 200 !== $code && isset( $payload['parse_mode'] ) ) {
 			$fallback_payload = array(
 				'chat_id'                  => $this->chat_id,
