@@ -130,8 +130,8 @@ foreach ( $jobs as $backupino_j ) {
 				</ul>
 
 				<p class="description" style="margin-top: 12px; margin-bottom: 8px;">
-					<?php esc_html_e( 'Storage folder:', 'backupino' ); ?><br>
-					<code style="word-break: break-all; font-size: 11.5px;"><?php echo esc_html( $paths->packages() ); ?></code>
+					<?php esc_html_e( 'Storage folder:', 'backupino' ); ?>
+					<code class="backupino-storage-path"><?php echo esc_html( $paths->packages() ); ?></code>
 				</p>
 
 				<button type="button" class="button backupino-btn" id="backupino-test-storage" style="width: 100%; justify-content: center; margin-top: 6px;">
@@ -294,6 +294,7 @@ foreach ( $jobs as $backupino_j ) {
 						<span><?php esc_html_e( 'Recent backups', 'backupino' ); ?></span>
 					</h2>
 				</div>
+				<div class="backupino-table-wrap">
 				<table class="widefat striped backupino-table" id="backupino-jobs">
 					<thead>
 						<tr>
@@ -396,6 +397,7 @@ foreach ( $jobs as $backupino_j ) {
 					<?php endif; ?>
 					</tbody>
 				</table>
+				</div>
 			</section>
 		</main>
 	</div>

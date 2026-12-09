@@ -316,7 +316,7 @@ $backupino_snapshot = \Backupino\Core\Compatibility::snapshot( $paths );
 								<div class="backupino-field-group">
 									<label class="backupino-label">
 										<span class="backupino-label-text"><?php esc_html_e( 'Files packed per request', 'backupino' ); ?></span>
-										<span class="backupino-tooltip" data-tooltip="<?php esc_attr_e( 'Batch size for slicing file packing per tick. Default 1000 files ensures fast backup on modern systems.', 'backupino' ); ?>" tabindex="0">?</span>
+										<span class="backupino-tooltip" data-tooltip="<?php esc_attr_e( 'Batch size for slicing file packing per tick. Default 3000 files ensures fast backup on modern systems.', 'backupino' ); ?>" tabindex="0">?</span>
 									</label>
 									<input type="number" min="10" max="5000" name="runtime.files_per_tick"
 										value="<?php echo esc_attr( (string) $backupino_values['runtime']['files_per_tick'] ); ?>">

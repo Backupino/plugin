@@ -272,7 +272,7 @@ msgid "Bale numeric chat or channel ID."
 msgstr ""
 
 #: free/templates/settings.php:319
-msgid "Batch size for slicing file packing per tick. Default 1000 files ensures fast backup on modern systems."
+msgid "Batch size for slicing file packing per tick. Default 3000 files ensures fast backup on modern systems."
 msgstr ""
 
 #: free/backupino.php:1
