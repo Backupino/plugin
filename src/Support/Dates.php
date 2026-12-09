@@ -286,7 +286,7 @@ final class Dates {
 
 			if ( $next_jm > 12 ) {
 				$next_jm = 1;
-				$next_jy++;
+				++$next_jy;
 			}
 
 			// 1st of next Jalali month in Gregorian.
@@ -306,7 +306,7 @@ final class Dates {
 
 		if ( $next_gm > 12 ) {
 			$next_gm = 1;
-			$next_gy++;
+			++$next_gy;
 		}
 
 		$target_dt = new DateTimeImmutable(
