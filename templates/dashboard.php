@@ -385,6 +385,14 @@ foreach ( $jobs as $backupino_j ) {
 											<span class="dashicons dashicons-download"></span>
 										</button>
 									<?php endif; ?>
+									<?php if ( $backupino_has_archive ) : ?>
+										<button type="button" class="backupino-btn-icon backupino-btn-icon--transfer backupino-transfer-btn"
+											data-job="<?php echo esc_attr( (string) $backupino_job->id ); ?>"
+											title="<?php esc_attr_e( 'Generate Server Transfer Script (backupino-transfer.php)', 'backupino' ); ?>"
+											aria-label="<?php esc_attr_e( 'Server Transfer', 'backupino' ); ?>">
+											<span class="dashicons dashicons-migrate"></span>
+										</button>
+									<?php endif; ?>
 									<button type="button" class="backupino-btn-icon backupino-btn-icon--danger backupino-delete"
 										data-job="<?php echo esc_attr( (string) $backupino_job->id ); ?>"
 										title="<?php esc_attr_e( 'Delete backup package', 'backupino' ); ?>"
@@ -458,6 +466,51 @@ foreach ( $jobs as $backupino_j ) {
 			</div>
 			<div class="backupino-modal-footer">
 				<button type="button" class="button backupino-btn backupino-btn-secondary" id="backupino-modal-close-btn">
+					<?php esc_html_e( 'Close', 'backupino' ); ?>
+				</button>
+			</div>
+		</div>
+	</div>
+
+	<!-- Server Transfer Script Modal -->
+	<div id="backupino-transfer-modal" class="backupino-modal-overlay" style="display: none;">
+		<div class="backupino-modal-card">
+			<div class="backupino-modal-header">
+				<h3 class="backupino-modal-title">
+					<span class="dashicons dashicons-migrate" style="color: #4f46e5;"></span>
+					<span><?php esc_html_e( 'Direct Server-to-Server Transfer', 'backupino' ); ?></span>
+				</h3>
+				<button type="button" class="backupino-modal-close" id="backupino-transfer-modal-close" aria-label="<?php esc_attr_e( 'Close', 'backupino' ); ?>">&times;</button>
+			</div>
+			<div class="backupino-modal-body">
+				<p class="description" style="margin-bottom: 12px;">
+					<?php esc_html_e( 'A dedicated, password-protected transfer script (backupino-transfer.php) has been generated for this package. Its source token expires automatically after 24 hours.', 'backupino' ); ?>
+				</p>
+				<div class="backupino-field-group" style="margin-bottom: 14px;">
+					<label class="backupino-label" for="backupino-transfer-password">
+						<span class="backupino-label-text"><?php esc_html_e( 'One-Time Transfer Access Password', 'backupino' ); ?></span>
+					</label>
+					<div class="backupino-copy">
+						<input type="text" id="backupino-transfer-password" readonly class="code" value="" style="font-weight: 700; letter-spacing: 0.05em;">
+						<button type="button" class="button backupino-btn" id="backupino-transfer-copy-pass">
+							<span class="dashicons dashicons-admin-page"></span> <?php esc_html_e( 'Copy', 'backupino' ); ?>
+						</button>
+					</div>
+				</div>
+				<div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; font-size: 12.5px; line-height: 1.7; color: #334155;">
+					<strong><?php esc_html_e( 'Quick Instructions:', 'backupino' ); ?></strong>
+					<ol style="margin: 6px 0 0; padding-inline-start: 18px;">
+						<li><?php esc_html_e( 'Create an empty folder on your destination server and upload backupino-transfer.php into it.', 'backupino' ); ?></li>
+						<li><?php esc_html_e( 'Run backupino-transfer.php in your browser from inside that empty folder and enter the access password above.', 'backupino' ); ?></li>
+						<li><?php esc_html_e( 'It will pull both the .zip archive and installer.php directly in chunks, then delete itself before launching the installer.', 'backupino' ); ?></li>
+					</ol>
+				</div>
+			</div>
+			<div class="backupino-modal-footer" style="gap: 8px;">
+				<a href="#" id="backupino-transfer-download-link" class="button button-primary backupino-btn" style="text-decoration: none;">
+					<span class="dashicons dashicons-download"></span> <?php esc_html_e( 'Download backupino-transfer.php', 'backupino' ); ?>
+				</a>
+				<button type="button" class="button backupino-btn backupino-btn-secondary" id="backupino-transfer-modal-close-btn">
 					<?php esc_html_e( 'Close', 'backupino' ); ?>
 				</button>
 			</div>

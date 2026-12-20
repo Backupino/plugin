@@ -213,3 +213,134 @@ p.subtitle {
 .instructions li:last-child {
 	margin-bottom: 0;
 }
+
+.btn-transfer {
+	background: #4f46e5;
+	color: #ffffff;
+	box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
+}
+
+.btn-transfer:hover {
+	background: #4338ca;
+	box-shadow: 0 6px 14px rgba(79, 70, 229, 0.35);
+}
+
+.btn-outline {
+	background: #ffffff;
+	color: #334155;
+	border-color: #cbd5e1;
+	box-shadow: none;
+}
+
+.btn-outline:hover {
+	background: #f8fafc;
+}
+
+.transfer-modal {
+	position: fixed;
+	inset: 0;
+	z-index: 9999;
+	background: rgba(15, 23, 42, 0.55);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 16px;
+}
+
+.transfer-modal-card {
+	background: #ffffff;
+	border-radius: 14px;
+	max-width: 500px;
+	width: 100%;
+	padding: 22px;
+	text-align: start;
+	box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+}
+
+.transfer-modal-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 10px;
+	font-size: 16px;
+	color: #0f172a;
+}
+
+.transfer-close {
+	border: none;
+	background: transparent;
+	font-size: 24px;
+	line-height: 1;
+	color: #64748b;
+	cursor: pointer;
+	padding: 2px 6px;
+}
+
+.transfer-desc {
+	font-size: 12.5px;
+	color: #475569;
+	margin-bottom: 14px;
+}
+
+.transfer-label {
+	display: block;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: #1e293b;
+	margin-bottom: 6px;
+}
+
+.transfer-copy-row {
+	display: flex;
+	gap: 8px;
+	margin-bottom: 14px;
+}
+
+.transfer-copy-row input {
+	flex: 1;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	font-size: 14px;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	padding: 9px 12px;
+	border: 1px solid #cbd5e1;
+	border-radius: 8px;
+	direction: ltr;
+	text-align: left;
+	color: #0f172a;
+}
+
+.transfer-copy-btn {
+	background: #f1f5f9;
+	color: #0f172a;
+	border: 1px solid #cbd5e1;
+	border-radius: 8px;
+	padding: 0 14px;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.transfer-copy-btn.is-copied {
+	background: #16a34a;
+	border-color: #16a34a;
+	color: #ffffff;
+}
+
+.transfer-instructions {
+	margin-bottom: 16px;
+}
+
+.transfer-actions {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.transfer-actions .btn {
+	flex: 1;
+	padding: 11px 14px;
+	font-size: 13px;
+}

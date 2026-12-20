@@ -110,6 +110,20 @@ final class Importer {
 
 				if ( ! $this->connection->query( $statement ) ) {
 					$err = $this->connection->error();
+
+					// Heal legacy dumps containing empty 0x binary literals (produced by older versions on empty BLOB/BINARY values).
+					if ( false !== stripos( $err, '0x' ) ) {
+						$fixed_sql = self::fix_empty_hex_literals( $statement );
+						if ( $fixed_sql !== $statement ) {
+							$statement = $fixed_sql;
+							if ( $this->connection->query( $statement ) ) {
+								++$executed;
+								continue;
+							}
+							$err = $this->connection->error();
+						}
+					}
+
 					if ( false !== stripos( $err, 'max_allowed_packet' ) || false !== stripos( $err, 'packet bigger' ) ) {
 						$sub_statements = self::split_insert_statement( $statement );
 						if ( count( $sub_statements ) > 1 ) {
@@ -213,6 +227,63 @@ final class Importer {
 		}
 
 		return $error . $hint . ' :: ' . substr( $preview, 0, 200 );
+	}
+
+	/**
+	 * Replace bare `0x` literals outside quoted strings with empty string literals `''`.
+	 *
+	 * @param string $sql Raw SQL statement.
+	 * @return string
+	 */
+	public static function fix_empty_hex_literals( string $sql ): string {
+		if ( false === strpos( $sql, '0x' ) ) {
+			return $sql;
+		}
+
+		$len         = strlen( $sql );
+		$out         = '';
+		$in_quote    = false;
+		$quote_char  = '';
+		$escaped     = false;
+
+		for ( $i = 0; $i < $len; ++$i ) {
+			$c = $sql[ $i ];
+
+			if ( $in_quote ) {
+				$out .= $c;
+				if ( $escaped ) {
+					$escaped = false;
+				} elseif ( '\\' === $c && '`' !== $quote_char ) {
+					$escaped = true;
+				} elseif ( $c === $quote_char ) {
+					$in_quote = false;
+				}
+				continue;
+			}
+
+			if ( '\'' === $c || '"' === $c || '`' === $c ) {
+				$in_quote   = true;
+				$quote_char = $c;
+				$out       .= $c;
+				continue;
+			}
+
+			if ( '0' === $c && $i + 1 < $len && ( 'x' === $sql[ $i + 1 ] || 'X' === $sql[ $i + 1 ] ) ) {
+				$prev = $i > 0 ? $sql[ $i - 1 ] : '';
+				$next = $i + 2 < $len ? $sql[ $i + 2 ] : '';
+				$prev_ok = '' === $prev || 1 === preg_match( '/[\s,(]/', $prev );
+				$next_ok = '' === $next || 1 === preg_match( '/[\s,);]/', $next );
+				if ( $prev_ok && $next_ok ) {
+					$out .= "''";
+					++$i;
+					continue;
+				}
+			}
+
+			$out .= $c;
+		}
+
+		return $out;
 	}
 
 	/**

@@ -108,10 +108,12 @@ final class Admin {
 				'strings' => array(
 					'creating' => __( 'Starting…', 'backupino' ),
 					'running'  => __( 'Working…', 'backupino' ),
+					'completed' => __( 'Backup completed successfully!', 'backupino' ),
 					'failed'   => __( 'The job failed.', 'backupino' ),
 					'confirm'  => __( 'Delete this package permanently?', 'backupino' ),
 					'saved'    => __( 'Settings saved.', 'backupino' ),
-					'copied'   => __( 'Link copied to the clipboard.', 'backupino' ),
+					'copied'      => __( 'Link copied to the clipboard.', 'backupino' ),
+					'copiedShort' => __( 'Copied!', 'backupino' ),
 					'notified' => __( 'Test message sent.', 'backupino' ),
 					'jobDetails'    => __( 'Backup Job', 'backupino' ),
 					'cancelConfirm' => __( 'Cancel the current backup job?', 'backupino' ),

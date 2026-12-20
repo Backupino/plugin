@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Backupino 1.1.0\n"
+"Project-Id-Version: Backupino 1.1.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/backupino\n"
 "Last-Translator: Backupino Team <support@backupino.com>\n"
 "Language-Team: English <support@backupino.com>\n"
@@ -1515,5 +1515,85 @@ msgstr ""
 
 #: free/src/Installer/Env.php:79
 msgid "verified against the package manifest"
+msgstr ""
+
+#: src/Admin/DownloadHandler.php:62
+msgid "This transfer script has expired or already been downloaded."
+msgstr ""
+
+#: src/Admin/RestController.php:578
+msgid "Backup package not found."
+msgstr ""
+
+#: src/Admin/RestController.php:644
+msgid "Could not generate transfer script."
+msgstr ""
+
+#: src/Download/PublicDownload.php:97
+msgid "This transfer token is invalid or has expired."
+msgstr ""
+
+#: templates/dashboard.php:391
+msgid "Generate Server Transfer Script (backupino-transfer.php)"
+msgstr ""
+
+#: templates/dashboard.php:392
+msgid "Server Transfer"
+msgstr ""
+
+#: templates/dashboard.php:481
+msgid "Direct Server-to-Server Transfer"
+msgstr ""
+
+#: templates/dashboard.php:487
+msgid "A dedicated, password-protected transfer script (backupino-transfer.php) has been generated for this package. Its source token expires automatically after 24 hours."
+msgstr ""
+
+#: templates/dashboard.php:491
+msgid "One-Time Transfer Access Password"
+msgstr ""
+
+#: templates/dashboard.php:496
+msgid "Copy"
+msgstr ""
+
+#: templates/dashboard.php:501
+msgid "Quick Instructions:"
+msgstr ""
+
+#: templates/dashboard.php:503
+#: src/Download/PublicDownload.php:375
+msgid "Create an empty folder on your destination server and upload backupino-transfer.php into it."
+msgstr ""
+
+#: templates/dashboard.php:504
+#: src/Download/PublicDownload.php:376
+msgid "Run backupino-transfer.php in your browser from inside that empty folder and enter the access password above."
+msgstr ""
+
+#: templates/dashboard.php:505
+msgid "It will pull both the .zip archive and installer.php directly in chunks, then delete itself before launching the installer."
+msgstr ""
+
+#: templates/dashboard.php:511
+#: src/Download/PublicDownload.php:381
+msgid "Download backupino-transfer.php"
+msgstr ""
+
+#: src/Admin/Admin.php:111
+msgid "Backup completed successfully!"
+msgstr ""
+
+#: src/Admin/Admin.php:116
+#: src/Download/PublicDownload.php:309
+msgid "Copied!"
+msgstr ""
+
+#: src/Download/PublicDownload.php:310
+msgid "Generating…"
+msgstr ""
+
+#: src/Download/PublicDownload.php:362
+msgid "Download Transfer Script (backupino-transfer.php)"
 msgstr ""
 

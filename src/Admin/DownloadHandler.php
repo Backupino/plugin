@@ -36,7 +36,7 @@ final class DownloadHandler {
 	 * @return void
 	 */
 	public static function maybe_download(): void {
-		if ( ! isset( $_GET['download'] ) || ! isset( $_GET['page'] ) ) {
+		if ( ( ! isset( $_GET['download'] ) && ! isset( $_GET['download_transfer'] ) ) || ! isset( $_GET['page'] ) ) {
 			return;
 		}
 
@@ -48,6 +48,17 @@ final class DownloadHandler {
 
 		if ( ! Capabilities::user_can_manage() ) {
 			wp_die( esc_html__( 'You are not allowed to download backups.', 'backupino' ), '', array( 'response' => 403 ) );
+		}
+
+		if ( isset( $_GET['download_transfer'] ) ) {
+			$dl_id = sanitize_key( wp_unslash( (string) $_GET['download_transfer'] ) );
+			$code  = '' !== $dl_id ? get_transient( 'backupino_tr_dl_' . $dl_id ) : false;
+
+			if ( ! is_string( $code ) || '' === $code ) {
+				wp_die( esc_html__( 'This transfer script has expired or already been downloaded.', 'backupino' ), '', array( 'response' => 404 ) );
+			}
+
+			Fs::stream_string_download( $code, 'backupino-transfer.php' );
 		}
 
 		$file = sanitize_file_name( wp_unslash( (string) $_GET['download'] ) );

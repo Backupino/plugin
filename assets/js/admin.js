@@ -500,7 +500,99 @@
 				} );
 				return;
 			}
+
+			var transferBtn = e.target.closest( '.backupino-transfer-btn' );
+			if ( transferBtn ) {
+				e.preventDefault();
+				if ( transferBtn.disabled ) {
+					return;
+				}
+				transferBtn.disabled = true;
+				var jobId = transferBtn.getAttribute( 'data-job' );
+				request( 'jobs/' + jobId + '/transfer', { method: 'POST' } )
+					.then( function ( res ) {
+						var trModal = document.getElementById( 'backupino-transfer-modal' );
+						var trPass = document.getElementById( 'backupino-transfer-password' );
+						var trLink = document.getElementById( 'backupino-transfer-download-link' );
+						if ( trPass ) {
+							trPass.value = res.password || '';
+						}
+						if ( trLink ) {
+							trLink.setAttribute( 'href', res.download_url || '#' );
+						}
+						if ( trModal ) {
+							trModal.style.display = 'flex';
+						}
+						if ( res.download_url ) {
+							var trFrame = document.createElement( 'iframe' );
+							trFrame.style.display = 'none';
+							trFrame.src = res.download_url;
+							document.body.appendChild( trFrame );
+							window.setTimeout( function () {
+								if ( trFrame.parentNode ) {
+									trFrame.parentNode.removeChild( trFrame );
+								}
+							}, 8000 );
+						}
+					} )
+					.catch( function ( err ) {
+						window.alert( err.message || 'Transfer script generation failed.' );
+					} )
+					.then( function () {
+						transferBtn.disabled = false;
+					} );
+				return;
+			}
 		} );
+	}
+
+	var trModalEl = document.getElementById( 'backupino-transfer-modal' );
+	if ( trModalEl ) {
+		var closeTrModal = function () {
+			trModalEl.style.display = 'none';
+		};
+		var trClose1 = document.getElementById( 'backupino-transfer-modal-close' );
+		var trClose2 = document.getElementById( 'backupino-transfer-modal-close-btn' );
+		var trCopyBtn = document.getElementById( 'backupino-transfer-copy-pass' );
+		if ( trClose1 ) {
+			trClose1.addEventListener( 'click', closeTrModal );
+		}
+		if ( trClose2 ) {
+			trClose2.addEventListener( 'click', closeTrModal );
+		}
+		trModalEl.addEventListener( 'click', function ( e ) {
+			if ( e.target === trModalEl ) {
+				closeTrModal();
+			}
+		} );
+		if ( trCopyBtn ) {
+			var trCopyOriginalHtml = trCopyBtn.innerHTML;
+			var trCopyTimer = null;
+			trCopyBtn.addEventListener( 'click', function () {
+				var passInput = document.getElementById( 'backupino-transfer-password' );
+				if ( passInput && passInput.value ) {
+					if ( navigator.clipboard && navigator.clipboard.writeText ) {
+						navigator.clipboard.writeText( passInput.value );
+					} else {
+						passInput.select();
+						document.execCommand( 'copy' );
+					}
+					if ( trCopyTimer ) {
+						window.clearTimeout( trCopyTimer );
+					}
+					trCopyBtn.textContent = '';
+					var checkIcon = document.createElement( 'span' );
+					checkIcon.className = 'dashicons dashicons-yes';
+					trCopyBtn.appendChild( checkIcon );
+					trCopyBtn.appendChild( document.createTextNode( ' ' + ( ( data.strings && data.strings.copiedShort ) || 'Copied!' ) ) );
+					trCopyBtn.classList.add( 'button-primary' );
+					trCopyTimer = window.setTimeout( function () {
+						trCopyBtn.innerHTML = trCopyOriginalHtml;
+						trCopyBtn.classList.remove( 'button-primary' );
+					}, 2000 );
+				}
+			} );
+		}
 	}
 
 	function bindSettings() {

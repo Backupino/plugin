@@ -11,6 +11,7 @@ namespace Backupino\Admin;
 
 defined( 'ABSPATH' ) || exit;
 
+use Backupino\Backup\TransferBuilder;
 use Backupino\Core\Capabilities;
 use Backupino\Core\Compatibility;
 use Backupino\Jobs\Job;
@@ -99,6 +100,16 @@ final class RestController {
 			array(
 				'methods'             => 'POST',
 				'callback'            => array( $this, 'cancel_job' ),
+				'permission_callback' => array( $this, 'can_manage' ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
+			'/jobs/(?P<id>\d+)/transfer',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'create_transfer' ),
 				'permission_callback' => array( $this, 'can_manage' ),
 			)
 		);
@@ -551,5 +562,120 @@ final class RestController {
 		}
 
 		return $packages;
+	}
+
+	/**
+	 * Generate a one-time transfer script download URL and access password for a completed backup.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 * @return \WP_REST_Response
+	 */
+	public function create_transfer( \WP_REST_Request $request ): \WP_REST_Response {
+		$plugin = Plugin::instance();
+		$job    = $plugin->jobs()->find( (int) $request['id'] );
+
+		if ( null === $job ) {
+			return new \WP_REST_Response( array( 'message' => __( 'Backup package not found.', 'backupino' ) ), 404 );
+		}
+
+		$archive_raw = '';
+		if ( ! empty( $job->payload['package']['archive'] ) ) {
+			$archive_raw = (string) $job->payload['package']['archive'];
+		} elseif ( ! empty( $job->payload['package']['name'] ) ) {
+			$pkg_name    = (string) $job->payload['package']['name'];
+			$archive_raw = ( '.zip' === strtolower( substr( $pkg_name, -4 ) ) ) ? $pkg_name : $pkg_name . '.zip';
+		}
+
+		if ( '' === $archive_raw ) {
+			return new \WP_REST_Response( array( 'message' => __( 'Backup package not found.', 'backupino' ) ), 404 );
+		}
+
+		$archive_name = sanitize_file_name( basename( $archive_raw ) );
+		$archive_path = $plugin->paths()->packages() . '/' . $archive_name;
+
+		if ( ! is_readable( $archive_path ) ) {
+			return new \WP_REST_Response( array( 'message' => __( 'This package no longer exists on the server.', 'backupino' ) ), 404 );
+		}
+
+		$stem = (string) preg_replace( '/\.zip$/i', '', $archive_name );
+
+		try {
+			$transfer_token = bin2hex( random_bytes( 16 ) );
+			$dl_id          = bin2hex( random_bytes( 12 ) );
+			$raw_pin        = strtoupper( bin2hex( random_bytes( 6 ) ) );
+		} catch ( \Throwable $e ) {
+			$transfer_token = md5( uniqid( 'tr', true ) );
+			$dl_id          = substr( md5( uniqid( 'dl', true ) ), 0, 24 );
+			$raw_pin        = strtoupper( substr( md5( uniqid( 'pw', true ) ), 0, 12 ) );
+		}
+
+		$password = substr( $raw_pin, 0, 4 ) . '-' . substr( $raw_pin, 4, 4 ) . '-' . substr( $raw_pin, 8, 4 );
+		$ttl      = defined( 'DAY_IN_SECONDS' ) ? DAY_IN_SECONDS : 86400;
+
+		set_transient(
+			'backupino_transfer_' . $transfer_token,
+			array(
+				'package' => $stem,
+				'created' => time(),
+			),
+			$ttl
+		);
+
+		$base_url      = home_url( '/' );
+		$archive_url   = add_query_arg(
+			array(
+				\Backupino\Download\DownloadLink::QUERY => rawurlencode( $stem ),
+				'backupino_transfer'                    => $transfer_token,
+				'file'                                  => 'archive',
+			),
+			$base_url
+		);
+		$installer_url = add_query_arg(
+			array(
+				\Backupino\Download\DownloadLink::QUERY => rawurlencode( $stem ),
+				'backupino_transfer'                    => $transfer_token,
+				'file'                                  => 'installer',
+			),
+			$base_url
+		);
+
+		$builder = new TransferBuilder();
+		$script  = $builder->build(
+			array(
+				'archive_url'   => $archive_url,
+				'installer_url' => $installer_url,
+				'archive_name'  => $archive_name,
+				'archive_size'  => Fs::size( $archive_path ),
+				'source_site'   => $base_url,
+				'locale'        => function_exists( 'get_locale' ) ? (string) get_locale() : 'en_US',
+				'password_hash' => password_hash( $password, PASSWORD_DEFAULT ),
+			)
+		);
+
+		if ( '' === $script ) {
+			return new \WP_REST_Response( array( 'message' => __( 'Could not generate transfer script.', 'backupino' ) ), 500 );
+		}
+
+		$dl_ttl = defined( 'MINUTE_IN_SECONDS' ) ? 5 * MINUTE_IN_SECONDS : 300;
+		set_transient( 'backupino_tr_dl_' . $dl_id, $script, $dl_ttl );
+
+		$download_url = add_query_arg(
+			array(
+				'page'              => Admin::SLUG,
+				'download_transfer' => $dl_id,
+				'_wpnonce'          => wp_create_nonce( 'backupino_download' ),
+			),
+			admin_url( 'admin.php' )
+		);
+
+		return new \WP_REST_Response(
+			array(
+				'ok'           => true,
+				'password'     => $password,
+				'download_url' => $download_url,
+				'filename'     => 'backupino-transfer.php',
+			),
+			200
+		);
 	}
 }

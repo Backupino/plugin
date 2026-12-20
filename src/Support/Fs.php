@@ -291,14 +291,67 @@ final class Fs {
 			);
 		}
 
-		$filename = '' !== $download_name ? $download_name : basename( $path );
-		$filename = str_replace( array( '"', "\r", "\n" ), '', $filename );
+		$filename   = '' !== $download_name ? $download_name : basename( $path );
+		$filename   = str_replace( array( '"', "\r", "\n" ), '', $filename );
+		$total_size = self::size( $path );
 
 		nocache_headers();
 		header( 'Content-Type: application/octet-stream' );
 		header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
-		header( 'Content-Length: ' . (string) self::size( $path ) );
+		header( 'Accept-Ranges: bytes' );
 		header( 'X-Accel-Buffering: no' );
+
+		$range_header = isset( $_SERVER['HTTP_RANGE'] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER['HTTP_RANGE'] ) ) : '';
+		if ( '' !== $range_header && $total_size > 0 && preg_match( '/^bytes=(\d*)-(\d*)$/i', trim( $range_header ), $m ) ) {
+			$start = '' !== $m[1] ? (int) $m[1] : 0;
+			$end   = '' !== $m[2] ? (int) $m[2] : ( $total_size - 1 );
+
+			if ( '' === $m[1] && '' !== $m[2] ) {
+				$suffix = (int) $m[2];
+				$start  = max( 0, $total_size - $suffix );
+				$end    = $total_size - 1;
+			}
+
+			$end = min( $end, $total_size - 1 );
+
+			if ( $start < 0 || $start > $end || $start >= $total_size ) {
+				http_response_code( 416 );
+				header( 'Content-Range: bytes */' . (string) $total_size );
+				exit;
+			}
+
+			$length = ( $end - $start ) + 1;
+			http_response_code( 206 );
+			header( 'Content-Range: bytes ' . (string) $start . '-' . (string) $end . '/' . (string) $total_size );
+			header( 'Content-Length: ' . (string) $length );
+
+			while ( ob_get_level() > 0 ) {
+				ob_end_flush();
+			}
+
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+			$fp = @fopen( $path, 'rb' );
+			if ( false !== $fp ) {
+				fseek( $fp, $start );
+				$remaining = $length;
+				while ( $remaining > 0 && ! feof( $fp ) ) {
+					$chunk_size = min( 65536, $remaining );
+					// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
+					$buf = fread( $fp, $chunk_size );
+					if ( false === $buf || '' === $buf ) {
+						break;
+					}
+					echo $buf; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+					$remaining -= strlen( $buf );
+					flush();
+				}
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+				fclose( $fp );
+			}
+			exit;
+		}
+
+		header( 'Content-Length: ' . (string) $total_size );
 
 		while ( ob_get_level() > 0 ) {
 			ob_end_flush();

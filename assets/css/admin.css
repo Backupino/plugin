@@ -1173,6 +1173,18 @@
 	border-color: #fca5a5;
 }
 
+.backupino-btn-icon--transfer {
+	color: #4f46e5;
+	border-color: #c7d2fe;
+	background: #ffffff;
+}
+
+.backupino-btn-icon--transfer:hover {
+	background: #eef2ff;
+	color: #4338ca;
+	border-color: #a5b4fc;
+}
+
 /* Responsive Storage Path & Table Scroll Wrapper */
 .backupino-storage-path {
 	display: block;

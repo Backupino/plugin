@@ -533,7 +533,7 @@ final class MySqlDumper {
 		$value = (string) $value;
 
 		if ( $binary ) {
-			return '0x' . bin2hex( $value );
+			return '' === $value ? "''" : '0x' . bin2hex( $value );
 		}
 
 		if ( $is_numeric && is_numeric( $value ) ) {

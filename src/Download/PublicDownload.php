@@ -46,9 +46,11 @@ final class PublicDownload {
 		$link   = $plugin->download_link();
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$key       = isset( $_GET[ DownloadLink::KEY_QUERY ] ) ? sanitize_text_field( wp_unslash( (string) $_GET[ DownloadLink::KEY_QUERY ] ) ) : '';
+		$key = isset( $_GET[ DownloadLink::KEY_QUERY ] ) ? sanitize_text_field( wp_unslash( (string) $_GET[ DownloadLink::KEY_QUERY ] ) ) : '';
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$target    = sanitize_file_name( wp_unslash( (string) $_GET[ DownloadLink::QUERY ] ) );
+		$transfer_token = isset( $_GET['backupino_transfer'] ) ? sanitize_key( wp_unslash( (string) $_GET['backupino_transfer'] ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$target = sanitize_file_name( wp_unslash( (string) $_GET[ DownloadLink::QUERY ] ) );
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$file_type = isset( $_GET['file'] ) ? sanitize_key( wp_unslash( (string) $_GET['file'] ) ) : '';
 
@@ -77,40 +79,83 @@ final class PublicDownload {
 			}
 		}
 
-		$policy = new AccessPolicy( $link );
+		if ( '' !== $transfer_token ) {
+			$transfer_data = function_exists( 'get_transient' ) ? get_transient( 'backupino_transfer_' . $transfer_token ) : false;
+			$expected_stem = null !== $archive_path ? preg_replace( '/\.zip$/i', '', basename( (string) $archive_path ) ) : '';
 
-		switch ( $policy->evaluate( $key, is_user_logged_in(), Capabilities::user_can_manage(), null !== $archive_path ) ) {
-			case AccessPolicy::LOGIN:
-				wp_safe_redirect( $link->login_url( $target, $file_type ) );
-				exit;
-
-			case AccessPolicy::FORBIDDEN:
+			if (
+				! is_array( $transfer_data ) ||
+				empty( $transfer_data['package'] ) ||
+				'' === $expected_stem ||
+				! hash_equals( (string) $transfer_data['package'], (string) $expected_stem )
+			) {
 				if ( function_exists( 'set_transient' ) ) {
 					$window = defined( 'MINUTE_IN_SECONDS' ) ? 10 * MINUTE_IN_SECONDS : 600;
 					set_transient( $rate_key, $fail_count + 1, $window );
 				}
 				wp_die(
-					esc_html__( 'This download link is not valid.', 'backupino' ),
+					esc_html__( 'This transfer token is invalid or has expired.', 'backupino' ),
 					'',
 					array( 'response' => 403 )
 				);
-				break;
+			}
 
-			case AccessPolicy::MISSING:
-				wp_die(
-					esc_html__( 'There is no backup ready to download yet.', 'backupino' ),
-					'',
-					array( 'response' => 404 )
+			if ( function_exists( 'delete_transient' ) && $fail_count > 0 ) {
+				delete_transient( $rate_key );
+			}
+
+			$archive_path = (string) $archive_path;
+
+			if ( 'meta' === $file_type ) {
+				wp_send_json(
+					array(
+						'ok'           => true,
+						'archive_name' => basename( $archive_path ),
+						'archive_size' => Fs::size( $archive_path ),
+					)
 				);
-				break;
-		}
+			}
+		} else {
+			$policy = new AccessPolicy( $link );
 
-		if ( function_exists( 'delete_transient' ) && $fail_count > 0 ) {
-			delete_transient( $rate_key );
+			switch ( $policy->evaluate( $key, is_user_logged_in(), Capabilities::user_can_manage(), null !== $archive_path ) ) {
+				case AccessPolicy::LOGIN:
+					wp_safe_redirect( $link->login_url( $target, $file_type ) );
+					exit;
+
+				case AccessPolicy::FORBIDDEN:
+					if ( function_exists( 'set_transient' ) ) {
+						$window = defined( 'MINUTE_IN_SECONDS' ) ? 10 * MINUTE_IN_SECONDS : 600;
+						set_transient( $rate_key, $fail_count + 1, $window );
+					}
+					wp_die(
+						esc_html__( 'This download link is not valid.', 'backupino' ),
+						'',
+						array( 'response' => 403 )
+					);
+					break;
+
+				case AccessPolicy::MISSING:
+					wp_die(
+						esc_html__( 'There is no backup ready to download yet.', 'backupino' ),
+						'',
+						array( 'response' => 404 )
+					);
+					break;
+			}
+
+			if ( function_exists( 'delete_transient' ) && $fail_count > 0 ) {
+				delete_transient( $rate_key );
+			}
 		}
 
 		$archive_path = (string) $archive_path;
 		$installer_path = preg_replace( '/\.zip$/i', '-installer.php', $archive_path );
+
+		// Direct transfer script generation/download (authenticated permanent link only, never via transfer token).
+		if ( '' === $transfer_token && 'transfer' === $file_type ) {
+			self::handle_transfer_request( $link, $archive_path, $target );
+		}
 
 		// Direct streaming requests.
 		if ( 'installer' === $file_type ) {
@@ -179,6 +224,7 @@ final class PublicDownload {
 
 		$archive_url   = $link->url( $target, 'archive' );
 		$installer_url = $link->url( $target, 'installer' );
+		$transfer_url  = $link->url( $target, 'transfer' );
 
 		$is_rtl    = is_rtl();
 		$default_tokens = array(
@@ -253,6 +299,18 @@ final class PublicDownload {
 		wp_enqueue_style( 'backupino-public-download' );
 
 		wp_register_script( 'backupino-public-download', $js_url, array(), defined( 'BACKUPINO_VERSION' ) ? BACKUPINO_VERSION : '1.1.0', true );
+		wp_localize_script(
+			'backupino-public-download',
+			'BackupinoDownload',
+			array(
+				'transferUrl' => add_query_arg( 'format', 'json', $transfer_url ),
+				'strings'     => array(
+					'copiedShort' => __( 'Copied!', 'backupino' ),
+					'generating'  => __( 'Generating…', 'backupino' ),
+					'failed'      => __( 'Could not generate transfer script.', 'backupino' ),
+				),
+			)
+		);
 		wp_enqueue_script( 'backupino-public-download' );
 
 		nocache_headers();
@@ -303,6 +361,39 @@ final class PublicDownload {
 						<span>🛠️</span>
 						<span><?php esc_html_e( 'Download Installer (installer.php)', 'backupino' ); ?></span>
 					</a>
+					<button type="button" class="btn btn-transfer" id="backupino-generate-transfer" data-transfer-url="<?php echo esc_url( add_query_arg( 'format', 'json', $transfer_url ) ); ?>">
+						<span>🚀</span>
+						<span><?php esc_html_e( 'Download Transfer Script (backupino-transfer.php)', 'backupino' ); ?></span>
+					</button>
+				</div>
+
+				<div class="transfer-modal" id="backupino-transfer-modal" style="display: none;">
+					<div class="transfer-modal-card">
+						<div class="transfer-modal-head">
+							<strong><?php esc_html_e( 'Direct Server-to-Server Transfer', 'backupino' ); ?></strong>
+							<button type="button" class="transfer-close" id="backupino-transfer-close" aria-label="<?php esc_attr_e( 'Close', 'backupino' ); ?>">&times;</button>
+						</div>
+						<p class="transfer-desc">
+							<?php esc_html_e( 'A dedicated, password-protected transfer script (backupino-transfer.php) has been generated for this package. Its source token expires automatically after 24 hours.', 'backupino' ); ?>
+						</p>
+						<label class="transfer-label" for="backupino-transfer-pass"><?php esc_html_e( 'One-Time Transfer Access Password', 'backupino' ); ?></label>
+						<div class="transfer-copy-row">
+							<input type="text" id="backupino-transfer-pass" readonly value="">
+							<button type="button" class="transfer-copy-btn" id="backupino-transfer-copy"><?php esc_html_e( 'Copy', 'backupino' ); ?></button>
+						</div>
+						<div class="instructions transfer-instructions">
+							<strong><?php esc_html_e( 'Quick Instructions:', 'backupino' ); ?></strong>
+							<ol>
+								<li><?php esc_html_e( 'Create an empty folder on your destination server and upload backupino-transfer.php into it.', 'backupino' ); ?></li>
+								<li><?php esc_html_e( 'Run backupino-transfer.php in your browser from inside that empty folder and enter the access password above.', 'backupino' ); ?></li>
+								<li><?php esc_html_e( 'It will pull both the .zip archive and installer.php directly in chunks, then delete itself before launching the installer.', 'backupino' ); ?></li>
+							</ol>
+						</div>
+						<div class="transfer-actions">
+							<a href="#" id="backupino-transfer-download" class="btn btn-transfer"><?php esc_html_e( 'Download backupino-transfer.php', 'backupino' ); ?></a>
+							<button type="button" id="backupino-transfer-close-btn" class="btn btn-outline"><?php esc_html_e( 'Close', 'backupino' ); ?></button>
+						</div>
+					</div>
 				</div>
 
 				<div class="instructions">
@@ -318,5 +409,109 @@ final class PublicDownload {
 		</body>
 		</html>
 		<?php
+	}
+
+	/**
+	 * Handle generation or streaming download of backupino-transfer.php from the permanent download link.
+	 *
+	 * @param DownloadLink $link         Download link generator.
+	 * @param string       $archive_path Absolute path to the archive zip.
+	 * @param string       $target       Target package name or 'latest'.
+	 * @return void
+	 */
+	private static function handle_transfer_request( DownloadLink $link, string $archive_path, string $target ): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- guarded by DownloadLink AccessPolicy.
+		$dl_id = isset( $_GET['dl'] ) ? sanitize_key( wp_unslash( (string) $_GET['dl'] ) ) : '';
+		if ( '' !== $dl_id ) {
+			$code = function_exists( 'get_transient' ) ? get_transient( 'backupino_tr_dl_' . $dl_id ) : false;
+			if ( ! is_string( $code ) || '' === $code ) {
+				wp_die( esc_html__( 'This transfer script has expired or already been downloaded.', 'backupino' ), '', array( 'response' => 404 ) );
+			}
+			Fs::stream_string_download( $code, 'backupino-transfer.php' );
+		}
+
+		$archive_name = basename( $archive_path );
+		$stem         = (string) preg_replace( '/\.zip$/i', '', $archive_name );
+
+		try {
+			$transfer_token = bin2hex( random_bytes( 16 ) );
+			$new_dl_id      = bin2hex( random_bytes( 12 ) );
+			$raw_pin        = strtoupper( bin2hex( random_bytes( 6 ) ) );
+		} catch ( \Throwable $e ) {
+			$transfer_token = md5( uniqid( 'tr', true ) );
+			$new_dl_id      = substr( md5( uniqid( 'dl', true ) ), 0, 24 );
+			$raw_pin        = strtoupper( substr( md5( uniqid( 'pw', true ) ), 0, 12 ) );
+		}
+
+		$password = substr( $raw_pin, 0, 4 ) . '-' . substr( $raw_pin, 4, 4 ) . '-' . substr( $raw_pin, 8, 4 );
+		$ttl      = defined( 'DAY_IN_SECONDS' ) ? DAY_IN_SECONDS : 86400;
+
+		if ( function_exists( 'set_transient' ) ) {
+			set_transient(
+				'backupino_transfer_' . $transfer_token,
+				array(
+					'package' => $stem,
+					'created' => time(),
+				),
+				$ttl
+			);
+		}
+
+		$base_url      = home_url( '/' );
+		$archive_url   = add_query_arg(
+			array(
+				DownloadLink::QUERY  => rawurlencode( $stem ),
+				'backupino_transfer' => $transfer_token,
+				'file'               => 'archive',
+			),
+			$base_url
+		);
+		$installer_url = add_query_arg(
+			array(
+				DownloadLink::QUERY  => rawurlencode( $stem ),
+				'backupino_transfer' => $transfer_token,
+				'file'               => 'installer',
+			),
+			$base_url
+		);
+
+		$builder = new \Backupino\Backup\TransferBuilder();
+		$script  = $builder->build(
+			array(
+				'archive_url'   => $archive_url,
+				'installer_url' => $installer_url,
+				'archive_name'  => $archive_name,
+				'archive_size'  => Fs::size( $archive_path ),
+				'source_site'   => $base_url,
+				'locale'        => function_exists( 'get_locale' ) ? (string) get_locale() : 'en_US',
+				'password_hash' => password_hash( $password, PASSWORD_DEFAULT ),
+			)
+		);
+
+		if ( '' === $script ) {
+			wp_send_json(
+				array(
+					'ok'      => false,
+					'message' => __( 'Could not generate transfer script.', 'backupino' ),
+				),
+				500
+			);
+		}
+
+		$dl_ttl = defined( 'MINUTE_IN_SECONDS' ) ? 5 * MINUTE_IN_SECONDS : 300;
+		if ( function_exists( 'set_transient' ) ) {
+			set_transient( 'backupino_tr_dl_' . $new_dl_id, $script, $dl_ttl );
+		}
+
+		$download_url = add_query_arg( 'dl', $new_dl_id, $link->url( $target, 'transfer' ) );
+
+		wp_send_json(
+			array(
+				'ok'           => true,
+				'password'     => $password,
+				'download_url' => $download_url,
+				'filename'     => 'backupino-transfer.php',
+			)
+		);
 	}
 }
