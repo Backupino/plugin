@@ -93,14 +93,36 @@ final class Scheduler {
 		}
 
 		$next = wp_next_scheduled( 'backupino_scheduled_backup' );
-		if ( false !== $next && 'monthly' === $current ) {
+		if ( false === $next || 'monthly' !== $current ) {
+			wp_clear_scheduled_hook( 'backupino_scheduled_backup' );
+			$target = Dates::next_month_start( time() );
+			wp_schedule_single_event( $target, 'backupino_scheduled_backup' );
+			update_option( 'backupino_schedule_state', array( 'interval' => 'monthly' ), false );
+		}
+
+		$this->ensure_worker_scheduled( 60 );
+	}
+
+	/**
+	 * Ensure the recurring per-minute background worker hook is scheduled.
+	 *
+	 * Self-heals when the hook was lost after reactivation, WP-CLI runs without
+	 * plugins, cron table cleanups, or site migrations.
+	 *
+	 * @param int $delay Seconds from now before the first tick.
+	 * @return void
+	 */
+	public function ensure_worker_scheduled( int $delay = 60 ): void {
+		if ( false !== wp_next_scheduled( 'backupino_run_jobs' ) ) {
 			return;
 		}
 
-		wp_clear_scheduled_hook( 'backupino_scheduled_backup' );
-		$target = Dates::next_month_start( time() );
-		wp_schedule_single_event( $target, 'backupino_scheduled_backup' );
-		update_option( 'backupino_schedule_state', array( 'interval' => 'monthly' ), false );
+		$schedules = function_exists( 'wp_get_schedules' ) ? wp_get_schedules() : array();
+		if ( ! isset( $schedules['backupino_minute'] ) ) {
+			add_filter( 'cron_schedules', array( $this, 'add_schedules' ) );
+		}
+
+		wp_schedule_event( time() + max( 1, $delay ), 'backupino_minute', 'backupino_run_jobs' );
 	}
 
 	/**
@@ -109,25 +131,48 @@ final class Scheduler {
 	 * @return void
 	 */
 	public function create_scheduled_job(): void {
-		$job = Job::create(
-			array(
-				'type'     => 'scheduled',
-				'note'     => __( 'Scheduled backup', 'backupino' ),
-				'files'    => (bool) $this->plugin->settings()->get( 'archive.files', true ),
-				'database' => (bool) $this->plugin->settings()->get( 'archive.database', true ),
-			),
-			$this->plugin->clock()
-		);
+		$has_pending_scheduled = false;
+		foreach ( $this->plugin->jobs()->pending() as $pending_job ) {
+			if ( 'scheduled' === (string) $pending_job->option( 'type', '' ) ) {
+				$has_pending_scheduled = true;
+				break;
+			}
+		}
 
-		$this->plugin->jobs()->create( $job );
+		if ( ! $has_pending_scheduled ) {
+			$job = Job::create(
+				array(
+					'type'     => 'scheduled',
+					'note'     => __( 'Scheduled backup', 'backupino' ),
+					'files'    => (bool) $this->plugin->settings()->get( 'archive.files', true ),
+					'database' => (bool) $this->plugin->settings()->get( 'archive.database', true ),
+				),
+				$this->plugin->clock()
+			);
 
-		$this->plugin->logger()->info( 'Scheduled job queued.', array( 'job' => $job->id ) );
+			$this->plugin->jobs()->create( $job );
+
+			$this->plugin->logger()->info( 'Scheduled job queued.', array( 'job' => $job->id ) );
+		}
 
 		$enabled = (bool) $this->plugin->settings()->get( 'schedule.enabled', false );
 		if ( $enabled ) {
-			// Schedule next month start (after current day has passed).
-			$target = Dates::next_month_start( time() + 86400 );
+			// Compute next month start without skipping a month when triggered late on the final day.
+			$now    = time();
+			$target = Dates::next_month_start( $now );
+			if ( ( $target - $now ) < 3600 ) {
+				$target = Dates::next_month_start( $now + 7200 );
+			}
+			wp_clear_scheduled_hook( 'backupino_scheduled_backup' );
 			wp_schedule_single_event( $target, 'backupino_scheduled_backup' );
+			update_option( 'backupino_schedule_state', array( 'interval' => 'monthly' ), false );
+		}
+
+		$this->ensure_worker_scheduled( 60 );
+
+		// Kick off the first slice immediately inside real WP-Cron executions.
+		if ( defined( 'DOING_CRON' ) && DOING_CRON ) {
+			$this->run_jobs();
 		}
 	}
 
@@ -137,9 +182,12 @@ final class Scheduler {
 	 * @return void
 	 */
 	public function run_jobs(): void {
-		$this->plugin->notifier()->flush();
+		if ( function_exists( 'set_time_limit' ) && false === strpos( (string) ini_get( 'disable_functions' ), 'set_time_limit' ) ) {
+			// phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- Extension of time limit for background cron backup slice.
+			@set_time_limit( 60 );
+		}
 
-		$deadline = time() + 25;
+		$deadline = time() + 30;
 
 		foreach ( $this->plugin->jobs()->pending() as $job ) {
 			if ( time() > $deadline || ! $job->is_runnable() ) {
@@ -159,6 +207,13 @@ final class Scheduler {
 			if ( JobStatus::COMPLETED === $job->status ) {
 				Retention::enforce( $this->plugin );
 			}
+		}
+
+		// Flush queued notifications after processing backups so slow/unreachable messengers never block jobs.
+		try {
+			$this->plugin->notifier()->flush();
+		} catch ( \Throwable $t ) {
+			$this->plugin->logger()->warning( 'Notification flush failed: ' . $t->getMessage() );
 		}
 	}
 }

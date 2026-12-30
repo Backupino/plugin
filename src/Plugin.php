@@ -310,9 +310,17 @@ final class Plugin {
 	 * @return void
 	 */
 	public function maybe_flush_notifications(): void {
+		if ( defined( 'DOING_CRON' ) && DOING_CRON ) {
+			return;
+		}
+
 		$queue = get_option( 'backupino_notify_queue', array() );
 		if ( is_array( $queue ) && ! empty( $queue ) ) {
-			$this->notifier()->flush();
+			try {
+				$this->notifier()->flush();
+			} catch ( \Throwable $t ) {
+				$this->logger()->warning( 'Notification flush failed: ' . $t->getMessage() );
+			}
 		}
 	}
 

@@ -125,6 +125,13 @@ final class JobRunner {
 		$lock_file = $lock_dir . '/' . $job->token . '.lock';
 		$lock_fp   = @fopen( $lock_file, 'c+' );
 		if ( false === $lock_fp ) {
+			$this->logger->warning(
+				'Unable to open job lock file.',
+				array(
+					'job'  => $job->id,
+					'lock' => $lock_file,
+				)
+			);
 			return $job;
 		}
 

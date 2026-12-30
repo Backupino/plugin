@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Backupino 1.1.2\n"
+"Project-Id-Version: Backupino 1.1.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/backupino\n"
 "Last-Translator: Backupino Team <support@backupino.com>\n"
 "Language-Team: English <support@backupino.com>\n"
